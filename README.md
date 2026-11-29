@@ -1,5 +1,9 @@
 # Chat App — Chat em Tempo Real com Salas e Canais
 
+🔗 **Acesse online:** https://chat-app-4z2l.onrender.com
+
+> Hospedado no plano gratuito do Render: depois de um tempo sem acesso o servidor "dorme", então o primeiro acesso pode levar cerca de 1 minuto para carregar.
+
 Aplicação de chat em tempo real feita com **Node.js, Express, Socket.IO e MongoDB**. Os usuários criam conta, conversam em um chat geral, montam **salas privadas** com amigos ou colegas e participam de **canais públicos** organizados por tema, enviando texto, imagens, vídeos e GIFs.
 
 Serve de base para soluções como chat interno de equipe, atendimento ao cliente em tempo real e comunidades por assunto.

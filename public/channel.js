@@ -1,7 +1,7 @@
 import { EmojiButton } from 'https://unpkg.com/@joeattardi/emoji-button@latest';
 
 // Conectar ao WebSocket
-const socket = io();
+const socket = io({ auth: { token: localStorage.getItem('token') } }); // Conecta já autenticado pelo token
 const urlParams = new URLSearchParams(window.location.search);
 const channelId = urlParams.get('channelId');
 

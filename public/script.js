@@ -1,7 +1,7 @@
 // Adicione esta linha no topo do seu arquivo script.js
 import { EmojiButton } from 'https://unpkg.com/@joeattardi/emoji-button@latest';
 
-const socket = io(); // Inicia a conexão WebSocket com o servidor
+const socket = io({ auth: { token: localStorage.getItem('token') } }); // Conecta já autenticado pelo token
 
 // Função para verificar se o usuário está logado
 function checkAuth() {
@@ -108,31 +108,8 @@ document.addEventListener('DOMContentLoaded', function() {
     checkAuth();
 
       
-    const token = localStorage.getItem('token');
-    if (token) {
-        const socket = io();
-        
-        socket.on('connect', () => {
-        // Autentica o usuário assim que a conexão WebSocket é estabelecida
-        socket.emit('authenticate', { token: token });
-        });
-        
-        socket.on('authenticated', (data) => {
-        // Atualiza a UI com o nome de usuário ou realiza outras ações necessárias
-        //console.log('Usuário autenticado:', data.username);
-        });
-
-        // const searchUserBtn = document.getElementById('user-search-btn');
-        // const searchUserInput = document.getElementById('user-search-input');
-    
-        // searchUserBtn.addEventListener('click', function() {
-        //     const searchTerm = searchUserInput.value.trim();
-        //     if (searchTerm) {
-        //         fetchUsers(searchTerm);
-        //     }
-        // });
-
-    }
+    // O socket do topo do arquivo já se conecta autenticado (token no handshake),
+    // então não é preciso abrir uma segunda conexão aqui.
 
     const loginBtn = document.getElementById('login-btn');
     const registerBtn = document.getElementById('register-btn');

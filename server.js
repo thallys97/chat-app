@@ -610,76 +610,62 @@ app.delete('/channels/:channelId', withAuth, async (req, res) => {
 
 
 
-io.on('connection', async (socket) => {
-    // Enviar mensagens anteriores
-    try {
-        // Encontre as 100 mensagens mais recentes e ordene-as do mais novo para o mais antigo
-        const messages = await Message.find().sort({ timestamp: -1 }).limit(100);
-        // Reverter a ordem das mensagens para que a mais antiga apareça primeiro
-        socket.emit('init', messages.reverse());
-    } catch (err) {
-        console.error(err);
+// Autentica a conexão pelo token enviado no handshake (io({ auth: { token } }))
+io.use(async (socket, next) => {
+    const token = socket.handshake.auth && socket.handshake.auth.token;
+    if (token) {
+        try {
+            const decoded = jwt.verify(token, process.env.JWT_SECRET);
+            const user = await User.findById(decoded.userID);
+            if (user) {
+                socket.username = user.username;
+                socket.userID = String(user._id);
+            }
+        } catch (error) {
+            // Token inválido/expirado: a conexão segue, mas os eventos serão recusados
+        }
     }
+    next();
+});
 
+io.on('connection', (socket) => {
+    // Enviar as 100 mensagens mais recentes (da mais antiga para a mais nova)
+    Message.find().sort({ timestamp: -1 }).limit(100)
+        .then(messages => socket.emit('init', messages.reverse()))
+        .catch(err => console.error(err));
 
-         // Middleware para verificar o token do socket
-         socket.use(async ([event, data], next) => {
-
-            if (event === 'authenticate') { // Supondo que 'authenticate' é um novo evento para autenticação
-                try {
-                    const token = data.token;
-                    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-                    const user = await User.findById(decoded.userID);
-                    if (!user) {
-                        return next(new Error('Usuário não encontrado.'));
-                    }
-                    socket.username = user.username;   // Armazena o nome de usuário no objeto socket
-                    next();
-                } catch (error) {
-                    next(new Error('Não autorizado: Token inválido.'));
-                }
-            } else {
-                if (!socket.username) {
-                    next(new Error('Não autorizado: Usuário não autenticado.'));
-                } else {
-                    next();
-                }
-            }
-    
-            if (event === 'private message') {
-                try {
-                    const token = data.token;
-                    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-                    socket.userID = decoded.userID;   
-                    next();
-                } catch (error) {
-                    next(new Error('Não autorizado: Token inválido.'));
-                }
-            } else {
-                next();
-            }      
-        }); 
-        
-        
-        socket.on('authenticate', async (data) => {
+    // Middleware: cada evento passa por aqui e chama next() uma única vez
+    socket.use(async ([event, data], next) => {
+        if (event === 'authenticate') {
             try {
-              const token = data.token;
-              const decoded = jwt.verify(token, process.env.JWT_SECRET);
-              const user = await User.findById(decoded.userID);
-              if (!user) {
-                return socket.emit('error', 'Usuário não encontrado.');
-              }
-          
-              socket.username = user.username; // Armazena o nome de usuário no objeto socket
-          
-              // Envia um evento 'authenticated' de volta para o cliente
-              socket.emit('authenticated', { username: user.username });
-          
-              // Restante do código...
+                const decoded = jwt.verify(data && data.token, process.env.JWT_SECRET);
+                const user = await User.findById(decoded.userID);
+                if (!user) {
+                    return next(new Error('Usuário não encontrado.'));
+                }
+                socket.username = user.username;
+                socket.userID = String(user._id);
+                return next();
             } catch (error) {
-              socket.emit('error', 'Não autorizado: Token inválido.');
+                return next(new Error('Não autorizado: Token inválido.'));
             }
-          });
+        }
+
+        if (!socket.username) {
+            return next(new Error('Não autorizado: Usuário não autenticado.'));
+        }
+        return next();
+    });
+
+    // Recusas do middleware não derrubam a conexão
+    socket.on('error', (err) => {
+        socket.emit('auth_error', err.message);
+    });
+
+    socket.on('authenticate', () => {
+        // O middleware já validou o token e preencheu socket.username
+        socket.emit('authenticated', { username: socket.username });
+    });
 
 
     // Ouvinte para novas mensagens
@@ -738,7 +724,7 @@ io.on('connection', async (socket) => {
           .sort({ timestamp: 1 })
           .then(messages => {
             socket.emit('history', messages);
-          });
+          }).catch(err => console.error('Erro ao buscar histórico da sala:', err.message));
       });
     
       socket.on('message', ({ roomID, message }) => {
@@ -759,7 +745,7 @@ io.on('connection', async (socket) => {
         const newMessage = new Message(newMessageData);
         newMessage.save().then(savedMessage => {
           io.to(roomID).emit('message', savedMessage);
-        });
+        }).catch(err => console.error('Erro ao salvar mensagem da sala:', err.message));
       });
     
       socket.on('leaveRoom', ({ roomID }) => {
@@ -778,7 +764,7 @@ io.on('connection', async (socket) => {
          .sort({ timestamp: 1 })
          .then(messages => {
            socket.emit('history-channel', messages);
-         });
+         }).catch(err => console.error('Erro ao buscar histórico do canal:', err.message));
     });
     
     socket.on('channel-message', ({ channelId, message }) => {
@@ -813,7 +799,7 @@ io.on('connection', async (socket) => {
         
         newMessage.save().then(savedMessage => {
             io.to(channelId).emit('channel-message', savedMessage);
-          });
+          }).catch(err => console.error('Erro ao salvar mensagem do canal:', err.message));
     });
     
 

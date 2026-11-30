@@ -5,7 +5,22 @@ const toggleButton = document.getElementById('toggle-sidebar');
 const chatContainer = document.getElementById('chat-container');
 const sidebarItems = sidebar.querySelectorAll('.sidebar-item, .sidebar-title'); // Pega todos os elementos da sidebar que devem ser mostrados/ocultados
 
+// Em telas pequenas a barra lateral vira um menu que abre por cima e fecha sozinho
+const mobileQuery = window.matchMedia('(max-width: 768px)');
+
+document.addEventListener('click', function(event) {
+    if (mobileQuery.matches && sidebar.classList.contains('open') &&
+        !sidebar.contains(event.target) && !toggleButton.contains(event.target)) {
+        sidebar.classList.remove('open');
+    }
+});
+
 toggleButton.addEventListener('click', function() {
+    if (mobileQuery.matches) {
+        sidebar.classList.toggle('open');
+        return;
+    }
+
     // Verifica se a sidebar está visível pela presença do estilo de 'display' em um dos itens internos
     const isSidebarVisible = sidebarItems[0].style.display !== 'none';
 

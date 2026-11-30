@@ -168,3 +168,20 @@
   }
   
 }
+
+/* Telas pequenas: a barra lateral fica escondida e abre pelo botão ☰,
+   sem cobrir a caixa de mensagem nem o modal de GIF */
+@media screen and (max-width: 768px) {
+  #sidebar {
+    width: 80%;
+    max-width: 300px;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: none;
+  }
+
+  #sidebar.open {
+    transform: translateX(0);
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.25);
+  }
+}

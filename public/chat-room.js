@@ -1,7 +1,7 @@
 // Adicione esta linha no topo do seu arquivo
 import { EmojiButton } from 'https://unpkg.com/@joeattardi/emoji-button@latest';
 
-const socket = io();
+const socket = io({ auth: { token: localStorage.getItem('token') } }); // Conecta já autenticado pelo token
 const roomID = new URLSearchParams(window.location.search).get('roomId');
 const userID = localStorage.getItem('userID');
 
